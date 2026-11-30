@@ -28,12 +28,12 @@ def _cmd_demo(args: argparse.Namespace) -> int:
 
 
 def _cmd_fetch(args: argparse.Namespace) -> int:
-    conn = db.connect(args.db)
-    db.init_db(conn)
     try:
-        added = db.insert_vacancies(
-            conn, hh_client.fetch(args.text, pages=args.pages, area=args.area)
-        )
+        with closing(db.connect(args.db)) as conn:
+            db.init_db(conn)
+            added = db.insert_vacancies(
+                conn, hh_client.fetch(args.text, pages=args.pages, area=args.area)
+            )
     except OSError as exc:  # сеть, DNS, HTTP-ошибки
         print(f"Не удалось получить данные: {exc}", file=sys.stderr)
         return 1
@@ -46,11 +46,11 @@ def _cmd_report(args: argparse.Namespace) -> int:
     if not path.exists():
         print(f"Базы {path} нет. Сначала выполните `demo` или `fetch`.", file=sys.stderr)
         return 1
-    conn = db.connect(path)
-    print(analysis.build_report(conn))
-    if args.chart:
-        ok = analysis.save_skills_chart(conn, args.chart)
-        print(f"График сохранён: {args.chart}" if ok else "matplotlib не установлен, график пропущен.")
+    with closing(db.connect(path)) as conn:
+        print(analysis.build_report(conn))
+        if args.chart:
+            ok = analysis.save_skills_chart(conn, args.chart)
+            print(f"График сохранён: {args.chart}" if ok else "matplotlib не установлен, график пропущен.")
     return 0
 
 
